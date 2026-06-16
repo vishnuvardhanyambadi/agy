@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <header class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database-arrow-up"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Pulse</span>
+                </div>
+            </div>
+            
+            <div class="stats-panel">
+                <div class="stat-card">
+                    <span class="stat-value" id="stat-total">0</span>
+                    <span class="stat-label">Total Items</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="stat-features">0</span>
+                    <span class="stat-label">Features</span>
+                </div>
+            </div>
+
+            <nav class="category-nav">
+                <h3>Filter by Category</h3>
+                <ul id="category-list">
+                    <li class="active" data-category="all">
+                        <i class="fa-solid fa-border-all"></i>
+                        <span>All Updates</span>
+                        <span class="badge" id="badge-all">0</span>
+                    </li>
+                    <li data-category="Feature">
+                        <i class="fa-solid fa-star text-feature"></i>
+                        <span>Features</span>
+                        <span class="badge bg-feature" id="badge-feature">0</span>
+                    </li>
+                    <li data-category="Breaking">
+                        <i class="fa-solid fa-triangle-exclamation text-breaking"></i>
+                        <span>Breaking</span>
+                        <span class="badge bg-breaking" id="badge-breaking">0</span>
+                    </li>
+                    <li data-category="Issue">
+                        <i class="fa-solid fa-bug text-issue"></i>
+                        <span>Issues</span>
+                        <span class="badge bg-issue" id="badge-issue">0</span>
+                    </li>
+                    <li data-category="Change">
+                        <i class="fa-solid fa-rotate text-change"></i>
+                        <span>Changes</span>
+                        <span class="badge bg-change" id="badge-change">0</span>
+                    </li>
+                    <li data-category="Announcement">
+                        <i class="fa-solid fa-bullhorn text-announcement"></i>
+                        <span>Announcements</span>
+                        <span class="badge bg-announcement" id="badge-announcement">0</span>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="last-sync">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <div>
+                        <span class="footer-label">Last Checked</span>
+                        <span id="last-updated-time" class="footer-value">Never</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates, keywords, docs...">
+                    <button id="clear-search" class="clear-btn" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="refresh-btn" class="btn btn-primary">
+                        <i class="fa-solid fa-arrows-rotate spinner-icon" id="refresh-spinner"></i>
+                        <span>Refresh Feed</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Active Filters Info -->
+                <div class="filter-status-row" id="filter-status-row" style="display: none;">
+                    <span class="filter-status-text" id="filter-status-text">Showing 0 results</span>
+                    <button id="reset-filters-btn" class="btn-link">Clear all filters</button>
+                </div>
+
+                <!-- Feed Container -->
+                <div class="feed-container" id="feed-container">
+                    <!-- Cards will be dynamically inserted here -->
+                    
+                    <!-- Loading Skeleton -->
+                    <div class="skeleton-container" id="skeleton-loader">
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div class="empty-state" id="empty-state" style="display: none;">
+                        <div class="empty-icon">
+                            <i class="fa-regular fa-folder-open"></i>
+                        </div>
+                        <h2>No Updates Found</h2>
+                        <p>We couldn't find any release notes matching your query. Try adjusting your search term or filters.</p>
+                        <button id="empty-reset-btn" class="btn btn-secondary">Reset Filters</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Tweet Modal -->
+    <div class="modal-overlay" id="tweet-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Share on X (Twitter)</h2>
+                <button class="modal-close" id="modal-close-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-instructions">Customize your tweet text below. We've auto-generated a summary for you:</p>
+                
+                <div class="tweet-composer-container">
+                    <div class="tweet-avatar">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="tweet-composer-body">
+                        <textarea id="tweet-textarea" rows="6" maxlength="280" placeholder="What's happening?"></textarea>
+                        
+                        <div class="tweet-preview-tag">
+                            <i class="fa-solid fa-quote-left"></i>
+                            <span id="tweet-source-preview">Preview from BQ Release Notes</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tweet-footer">
+                    <div class="char-counter-wrapper">
+                        <svg class="progress-ring" width="36" height="36">
+                            <circle class="progress-ring__circle-bg" stroke="#1f2937" stroke-width="3" fill="transparent" r="14" cx="18" cy="18" />
+                            <circle class="progress-ring__circle" stroke="#3b82f6" stroke-width="3" fill="transparent" r="14" cx="18" cy="18" />
+                        </svg>
+                        <span id="char-count">280</span>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+                        <button class="btn btn-twitter" id="tweet-submit-btn">
+                            <i class="fa-brands fa-x-twitter"></i> Post to X
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
